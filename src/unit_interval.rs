@@ -138,13 +138,20 @@ mod bytemuck {
 
     unsafe impl<T> ::bytemuck::CheckedBitPattern for UnitInterval<T>
     where
-        T: UnitIntervalFloat + ::bytemuck::AnyBitPattern,
+        T: UnitIntervalFloat + ::bytemuck::AnyBitPattern + ::bytemuck::NoUninit,
     {
         type Bits = T;
 
+        /// Accepts values inside `[0, 1]`, but not `-0.0`.
+        ///
+        /// Safe constructors store zero as `+0.0`. Byte casts must not bring
+        /// back the negative zero.
         #[inline]
         fn is_valid_bit_pattern(bits: &Self::Bits) -> bool {
+            let normalized = *bits + T::ZERO;
+
             UnitInterval::contains(*bits)
+                && ::bytemuck::bytes_of(bits) == ::bytemuck::bytes_of(&normalized)
         }
     }
 }
@@ -531,6 +538,10 @@ impl<T: UnitIntervalFloat> UnitInterval<T> {
     ///
     /// The caller must guarantee that `v` is greater than or equal to zero,
     /// less than or equal to one, and not `NaN`.
+    ///
+    /// This function does not change `-0.0` to `+0.0` as [`new`](Self::new)
+    /// does. Pass `+0.0` to keep division by zero consistent with
+    /// [`UnitInterval::ZERO`].
     #[cfg(feature = "unsafe")]
     #[inline(always)]
     pub const unsafe fn new_unchecked(v: T) -> Self {
@@ -573,10 +584,14 @@ impl<T: UnitIntervalFloat> UnitInterval<T> {
         Self::from_inner(v.clamp_unit())
     }
 
+    /// Wraps `v`, which the caller has proven to be inside `[0, 1]`.
+    ///
+    /// Every safe constructor goes through this function. It changes `-0.0`
+    /// to `+0.0`, so that values that compare equal also divide equally.
     #[inline(always)]
     pub(crate) fn from_inner(v: T) -> Self {
         Self::assert_contains(v);
-        Self(v)
+        Self(v + T::ZERO)
     }
 
     #[cfg(any(test, feature = "assertions"))]
@@ -956,8 +971,10 @@ impl<T: UnitIntervalFloat> UnitInterval<T> {
 
     /// Linearly interpolates between `start` and `end`.
     ///
-    /// A value of zero returns `start`, one returns `end`, and values between
-    /// zero and one return the corresponding point between them.
+    /// A value of zero returns exactly `start`, one returns exactly `end`, and
+    /// values between zero and one return the corresponding point between them.
+    /// This is true for all finite `start` and `end`, also when `end - start`
+    /// overflows.
     ///
     /// # Examples
     ///
@@ -970,7 +987,9 @@ impl<T: UnitIntervalFloat> UnitInterval<T> {
     /// ```
     #[inline]
     pub fn lerp(self, start: T, end: T) -> T {
-        start + (end - start) * self.0
+        // This form returns `start` and `end` exactly at the end points and
+        // does not compute `end - start`, which can overflow.
+        start * (T::ONE - self.0) + end * self.0
     }
 }
 

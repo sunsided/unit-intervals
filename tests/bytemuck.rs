@@ -46,3 +46,11 @@ fn checked_casts_reject_invalid_bytes() {
     );
     assert!(bytemuck::checked::try_from_bytes::<UnitInterval<f32>>(invalid).is_err());
 }
+
+#[test]
+fn unit_interval_checked_bit_pattern_rejects_negative_zero() {
+    assert!(UnitInterval::<f32>::is_valid_bit_pattern(&0.0));
+    assert!(!UnitInterval::<f32>::is_valid_bit_pattern(&-0.0));
+    assert!(!UnitInterval::<f64>::is_valid_bit_pattern(&-0.0));
+    assert!(SignedUnitInterval::<f32>::is_valid_bit_pattern(&-0.0));
+}

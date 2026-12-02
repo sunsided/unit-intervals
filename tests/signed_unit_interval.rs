@@ -96,3 +96,21 @@ fn unconstrained_operations_return_backing_float() {
     assert_eq!(quotient, -1.0);
     assert_eq!(distance, 1.5);
 }
+
+#[test]
+fn lerp_returns_exact_end_points() {
+    assert_eq!(SignedUnitInterval::<f32>::ONE.lerp(1.0, 1e-8), 1e-8);
+    assert_eq!(
+        SignedUnitInterval::<f32>::ZERO.lerp(-f32::MAX, f32::MAX),
+        -f32::MAX
+    );
+    assert_eq!(SignedUnitInterval::<f32>::NEG_ONE.lerp(10.0, 20.0), 0.0);
+}
+
+#[test]
+fn negative_zero_becomes_positive_zero_in_unit_interval() {
+    let signed = SignedUnitInterval::<f32>::new(-0.0).unwrap();
+    let unit = UnitInterval::try_from(signed).unwrap();
+
+    assert!(unit.get().is_sign_positive());
+}

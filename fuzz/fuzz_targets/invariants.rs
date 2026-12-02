@@ -288,14 +288,14 @@ fn check_unit_f32_optional_features(_value: UnitInterval<f32>, _raw: f32) {
     {
         use bytemuck::CheckedBitPattern as _;
 
-        assert_eq!(
-            UnitInterval::<f32>::is_valid_bit_pattern(&_raw),
-            UnitInterval::<f32>::contains(_raw)
-        );
+        // Byte casts reject `-0.0`, because safe constructors store `+0.0`.
+        let valid = UnitInterval::<f32>::contains(_raw) && _raw.to_bits() != (-0.0_f32).to_bits();
+
+        assert_eq!(UnitInterval::<f32>::is_valid_bit_pattern(&_raw), valid);
         assert_eq!(
             bytemuck::checked::try_from_bytes::<UnitInterval<f32>>(bytemuck::bytes_of(&_raw))
                 .is_ok(),
-            UnitInterval::<f32>::contains(_raw)
+            valid
         );
     }
 

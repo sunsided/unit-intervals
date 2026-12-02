@@ -149,3 +149,29 @@ fn comparisons_work_against_backing_float() {
     assert!(half >= 0.5);
     assert!(0.5 <= half);
 }
+
+#[test]
+fn lerp_returns_exact_end_points() {
+    assert_eq!(UnitInterval::<f32>::ONE.lerp(1.0, 1e-8), 1e-8);
+    assert_eq!(UnitInterval::<f32>::ZERO.lerp(1.0, 1e-8), 1.0);
+    assert_eq!(
+        UnitInterval::<f32>::ZERO.lerp(-f32::MAX, f32::MAX),
+        -f32::MAX
+    );
+    assert_eq!(UnitInterval::<f32>::ONE.lerp(-f32::MAX, f32::MAX), f32::MAX);
+}
+
+#[test]
+fn negative_zero_is_stored_as_positive_zero() {
+    let from_new = UnitInterval::<f32>::new(-0.0).unwrap();
+    let from_scale = UnitInterval::<f32>::ZERO.saturating_scale(-1.0);
+    let from_saturating = UnitInterval::<f64>::saturating(-0.0);
+
+    assert!(from_new.get().is_sign_positive());
+    assert!(from_scale.get().is_sign_positive());
+    assert!(from_saturating.get().is_sign_positive());
+    assert_eq!(
+        UnitInterval::<f32>::ONE.saturating_div(from_scale).get(),
+        1.0
+    );
+}

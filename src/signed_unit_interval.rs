@@ -708,9 +708,15 @@ impl<T: UnitIntervalFloat> SignedUnitInterval<T> {
     }
 
     /// Linearly interpolates between `start` and `end`.
+    ///
+    /// A value of zero returns exactly `start` and one returns exactly `end`,
+    /// for all finite `start` and `end`. Negative values extrapolate away from
+    /// `end`, so `-1` returns `2 * start - end`.
     #[inline]
     pub fn lerp(self, start: T, end: T) -> T {
-        start + (end - start) * self.0
+        // This form returns `start` and `end` exactly at the end points and
+        // does not compute `end - start`, which can overflow.
+        start * (T::ONE - self.0) + end * self.0
     }
 }
 
