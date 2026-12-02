@@ -654,23 +654,7 @@ impl<T: UnitIntervalFloat> UnitInterval<T> {
     /// ```
     #[inline]
     pub fn lerp(self, start: T, end: T) -> T {
-        let t = self.0;
-        let span = end - start;
-
-        // `span * 0` is zero for a finite span. It is `NaN` when the
-        // subtraction overflowed. Then use the form that does not need the
-        // span. That form is exact at the end points but not for `start == end`.
-        if span * T::ZERO != T::ZERO {
-            return start * (T::ONE - t) + end * t;
-        }
-
-        // Interpolate from the nearer end point. This is exact at both end
-        // points and returns `start` when `start == end`.
-        if t < T::HALF {
-            start + span * t
-        } else {
-            end - span * (T::ONE - t)
-        }
+        crate::shared::lerp(self.0, start, end)
     }
 }
 

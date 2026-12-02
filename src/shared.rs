@@ -4,6 +4,39 @@
 //! Both types keep the same checked construction path, so one macro generates
 //! the code for both. This keeps the two types from drifting apart.
 
+use crate::UnitIntervalFloat;
+
+/// Linearly interpolates from `start` to `end` at the position `t`.
+///
+/// Both interval types use this function for `lerp`. For finite `start` and
+/// `end`, the result is exactly `start` at `t = 0`, exactly `end` at `t = 1`,
+/// and exactly `start` when `start == end`.
+pub(crate) fn lerp<T: UnitIntervalFloat>(t: T, start: T, end: T) -> T {
+    let span = end - start;
+
+    // The subtraction overflowed. Use the form that does not need the span.
+    // It is exact at the end points but not for `start == end`, which cannot
+    // overflow.
+    if !is_finite(span) {
+        return start * (T::ONE - t) + end * t;
+    }
+
+    // Interpolate from the nearer end point.
+    if t < T::HALF {
+        start + span * t
+    } else {
+        end - span * (T::ONE - t)
+    }
+}
+
+/// Returns whether `value` is finite.
+///
+/// `value * 0` is zero for a finite value and `NaN` for infinities and `NaN`.
+/// [`UnitIntervalFloat`] has no `is_finite`, so this test uses the operators.
+fn is_finite<T: UnitIntervalFloat>(value: T) -> bool {
+    value * T::ZERO == T::ZERO
+}
+
 /// Raises `base` to the power `exp` with square-and-multiply.
 ///
 /// The loop runs at most 64 times. The caller supplies the multiplicative
@@ -17,16 +50,14 @@ where
     let mut factor = base;
     let mut exp = exp;
 
-    while exp > 0 {
+    while exp != 0 {
         if exp & 1 == 1 {
             result = result * factor;
         }
 
         exp >>= 1;
-
-        if exp > 0 {
-            factor = factor * factor;
-        }
+        // After the last bit this squares once more. The result is not used.
+        factor = factor * factor;
     }
 
     result

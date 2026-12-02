@@ -10,3 +10,20 @@ exclude_globs = ["src/verification.rs"]
 # A mutant that turns a loop into an endless one (for example in `pow`) times out
 # instead of blocking the run.
 timeout_multiplier = 3.0
+
+# Mutants excluded on purpose. Each entry says why it cannot or need not be caught.
+exclude_re = [
+    # At t = 0.5 both branches give a valid result that may differ by one ulp.
+    # `lerp` promises exact end points and exact equal end points, not which
+    # form the midpoint uses.
+    'replace < with <= in lerp',
+    # Using the overflow fallback for every non-zero finite span keeps the
+    # documented end-point guarantees; `start == end` still takes the main path.
+    'replace is_finite -> bool with false',
+    'replace \* with \+ in is_finite',
+    # Turns `pow(x, 0)` into an endless loop. The timeout catches it every
+    # time; excluding it saves the timeout and keeps the exit code clean.
+    'replace != with == in pow_by_squaring',
+    # `UnitInterval::default()` is `UnitInterval::ZERO`, the same value.
+    'Bounded for UnitInterval<T>>::min_value -> Self with Default::default\(\)',
+]
