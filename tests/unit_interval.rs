@@ -175,3 +175,10 @@ fn negative_zero_is_stored_as_positive_zero() {
         1.0
     );
 }
+
+#[test]
+fn lerp_between_equal_end_points_returns_that_value() {
+    let t = UnitInterval::<f32>::new(0.250_000_12).unwrap();
+
+    assert_eq!(t.lerp(f32::MAX, f32::MAX), f32::MAX);
+}

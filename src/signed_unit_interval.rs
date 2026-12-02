@@ -387,9 +387,23 @@ impl<T: UnitIntervalFloat> SignedUnitInterval<T> {
     /// `end`, so `-1` returns `2 * start - end`.
     #[inline]
     pub fn lerp(self, start: T, end: T) -> T {
-        // This form returns `start` and `end` exactly at the end points and
-        // does not compute `end - start`, which can overflow.
-        start * (T::ONE - self.0) + end * self.0
+        let t = self.0;
+        let span = end - start;
+
+        // `span * 0` is zero for a finite span. It is `NaN` when the
+        // subtraction overflowed. Then use the form that does not need the
+        // span. That form is exact at the end points but not for `start == end`.
+        if span * T::ZERO != T::ZERO {
+            return start * (T::ONE - t) + end * t;
+        }
+
+        // Interpolate from the nearer end point. This is exact at both end
+        // points and returns `start` when `start == end`.
+        if t < T::HALF {
+            start + span * t
+        } else {
+            end - span * (T::ONE - t)
+        }
     }
 }
 
