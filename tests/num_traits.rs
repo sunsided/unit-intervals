@@ -174,3 +174,13 @@ fn integer_powers_stay_in_interval() {
         SignedUnitInterval::new(0.25).unwrap()
     );
 }
+
+#[test]
+fn pow_uses_the_full_exponent() {
+    let unit = UnitInterval::new(0.5_f64).unwrap();
+    let signed = SignedUnitInterval::new(-1.0_f32).unwrap();
+
+    assert_eq!(unit.pow(65_536_u32), UnitInterval::ZERO);
+    assert_eq!(signed.pow(65_537_u32), SignedUnitInterval::NEG_ONE);
+    assert_eq!(signed.pow(usize::MAX), SignedUnitInterval::NEG_ONE);
+}

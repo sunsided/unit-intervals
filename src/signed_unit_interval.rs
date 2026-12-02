@@ -33,71 +33,6 @@ impl fmt::Display for SignedUnitIntervalError {
 
 impl Error for SignedUnitIntervalError {}
 
-#[cfg(feature = "rkyv")]
-#[cfg_attr(docsrs, doc(cfg(feature = "rkyv")))]
-mod rkyv {
-    use super::*;
-    use ::rkyv::{
-        Archive, Deserialize,
-        rancor::{Fallible, Source, fail},
-    };
-
-    impl<T, D> Deserialize<SignedUnitInterval<T>, D> for ArchivedSignedUnitInterval<T>
-    where
-        T: Archive + UnitIntervalFloat,
-        T::Archived: Deserialize<T, D>,
-        D: Fallible + ?Sized,
-        D::Error: Source,
-    {
-        #[inline]
-        fn deserialize(&self, deserializer: &mut D) -> Result<SignedUnitInterval<T>, D::Error> {
-            let value = self.0.deserialize(deserializer)?;
-
-            if let Some(value) = SignedUnitInterval::new(value) {
-                Ok(value)
-            } else {
-                fail!(SignedUnitIntervalError);
-            }
-        }
-    }
-}
-
-#[cfg(feature = "serde")]
-#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
-mod serde {
-    use super::*;
-    use ::serde::{Deserialize, Deserializer, Serialize, Serializer, de};
-
-    impl<T: Serialize> Serialize for SignedUnitInterval<T> {
-        #[inline]
-        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-            self.0.serialize(serializer)
-        }
-    }
-
-    impl<'de, T> Deserialize<'de> for SignedUnitInterval<T>
-    where
-        T: UnitIntervalFloat + Deserialize<'de>,
-    {
-        #[inline]
-        fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-            // Keep deserialization on the same invariant-preserving path as
-            // construction from a raw float. Serialization is intentionally
-            // transparent, so the data format only stores the inner value and
-            // cannot encode whether that value came from a previously checked
-            // `SignedUnitInterval`. Treating decoded input as trusted wrapper
-            // state would let out-of-range values and `NaN` bypass the type's
-            // public contract. Decoding the backing value first and then
-            // routing it through `new` gives every serde format the same
-            // behavior as `TryFrom<T>`: valid values reconstruct the wrapper,
-            // and invalid values become ordinary deserialization errors.
-            let value = T::deserialize(deserializer)?;
-
-            Self::new(value).ok_or_else(|| de::Error::custom(SignedUnitIntervalError))
-        }
-    }
-}
-
 #[cfg(feature = "bytemuck")]
 #[cfg_attr(docsrs, doc(cfg(feature = "bytemuck")))]
 mod bytemuck {
@@ -157,305 +92,43 @@ mod arbitrary {
 }
 
 #[cfg(feature = "num-traits")]
-#[cfg_attr(docsrs, doc(cfg(feature = "num-traits")))]
 mod num_traits {
-    use super::*;
-    use ::num_traits::{
-        AsPrimitive, Bounded, ConstOne, FromPrimitive, NumCast, One, Pow, ToBytes, ToPrimitive,
-        ops::{
-            checked::{CheckedMul, CheckedNeg},
-            saturating::SaturatingMul,
-        },
-    };
+    //! [`num_traits`] support that differs between the interval types.
 
-    macro_rules! impl_num_traits_signed_unit_interval {
-        ($float:ty) => {
-            impl ToPrimitive for SignedUnitInterval<$float> {
-                #[inline]
-                fn to_isize(&self) -> Option<isize> {
-                    self.0.to_isize()
-                }
+    use super::SignedUnitInterval;
+    use crate::UnitIntervalFloat;
 
-                #[inline]
-                fn to_i8(&self) -> Option<i8> {
-                    self.0.to_i8()
-                }
-
-                #[inline]
-                fn to_i16(&self) -> Option<i16> {
-                    self.0.to_i16()
-                }
-
-                #[inline]
-                fn to_i32(&self) -> Option<i32> {
-                    self.0.to_i32()
-                }
-
-                #[inline]
-                fn to_i64(&self) -> Option<i64> {
-                    self.0.to_i64()
-                }
-
-                #[inline]
-                fn to_i128(&self) -> Option<i128> {
-                    self.0.to_i128()
-                }
-
-                #[inline]
-                fn to_usize(&self) -> Option<usize> {
-                    self.0.to_usize()
-                }
-
-                #[inline]
-                fn to_u8(&self) -> Option<u8> {
-                    self.0.to_u8()
-                }
-
-                #[inline]
-                fn to_u16(&self) -> Option<u16> {
-                    self.0.to_u16()
-                }
-
-                #[inline]
-                fn to_u32(&self) -> Option<u32> {
-                    self.0.to_u32()
-                }
-
-                #[inline]
-                fn to_u64(&self) -> Option<u64> {
-                    self.0.to_u64()
-                }
-
-                #[inline]
-                fn to_u128(&self) -> Option<u128> {
-                    self.0.to_u128()
-                }
-
-                #[inline]
-                fn to_f32(&self) -> Option<f32> {
-                    self.0.to_f32()
-                }
-
-                #[inline]
-                fn to_f64(&self) -> Option<f64> {
-                    self.0.to_f64()
-                }
-            }
-
-            impl FromPrimitive for SignedUnitInterval<$float> {
-                #[inline]
-                fn from_i64(n: i64) -> Option<Self> {
-                    <$float as FromPrimitive>::from_i64(n).and_then(Self::new)
-                }
-
-                #[inline]
-                fn from_u64(n: u64) -> Option<Self> {
-                    <$float as FromPrimitive>::from_u64(n).and_then(Self::new)
-                }
-
-                #[inline]
-                fn from_f32(n: f32) -> Option<Self> {
-                    <$float as FromPrimitive>::from_f32(n).and_then(Self::new)
-                }
-
-                #[inline]
-                fn from_f64(n: f64) -> Option<Self> {
-                    <$float as FromPrimitive>::from_f64(n).and_then(Self::new)
-                }
-            }
-
-            impl NumCast for SignedUnitInterval<$float> {
-                #[inline]
-                fn from<T: ToPrimitive>(n: T) -> Option<Self> {
-                    <$float as NumCast>::from(n).and_then(Self::new)
-                }
-            }
-
-            impl One for SignedUnitInterval<$float> {
-                #[inline]
-                fn one() -> Self {
-                    Self::ONE
-                }
-
-                #[inline]
-                fn is_one(&self) -> bool {
-                    SignedUnitInterval::is_one(*self)
-                }
-            }
-
-            impl ConstOne for SignedUnitInterval<$float> {
-                const ONE: Self = Self::ONE;
-            }
-
-            impl Bounded for SignedUnitInterval<$float> {
-                #[inline]
-                fn min_value() -> Self {
-                    Self::NEG_ONE
-                }
-
-                #[inline]
-                fn max_value() -> Self {
-                    Self::ONE
-                }
-            }
-
-            impl ToBytes for SignedUnitInterval<$float> {
-                type Bytes = <$float as ToBytes>::Bytes;
-
-                #[inline]
-                fn to_be_bytes(&self) -> Self::Bytes {
-                    self.0.to_be_bytes()
-                }
-
-                #[inline]
-                fn to_le_bytes(&self) -> Self::Bytes {
-                    self.0.to_le_bytes()
-                }
-
-                #[inline]
-                fn to_ne_bytes(&self) -> Self::Bytes {
-                    self.0.to_ne_bytes()
-                }
-            }
-
-            impl CheckedMul for SignedUnitInterval<$float> {
-                #[inline]
-                fn checked_mul(&self, v: &Self) -> Option<Self> {
-                    Some(*self * *v)
-                }
-            }
-
-            impl CheckedNeg for SignedUnitInterval<$float> {
-                #[inline]
-                fn checked_neg(&self) -> Option<Self> {
-                    Some(-*self)
-                }
-            }
-
-            impl SaturatingMul for SignedUnitInterval<$float> {
-                #[inline]
-                fn saturating_mul(&self, v: &Self) -> Self {
-                    *self * *v
-                }
-            }
-        };
-    }
-
-    macro_rules! impl_pow_signed_unit_interval {
-        ($rhs:ty) => {
-            impl<T: UnitIntervalFloat> Pow<$rhs> for SignedUnitInterval<T> {
-                type Output = Self;
-
-                #[inline]
-                fn pow(self, rhs: $rhs) -> Self::Output {
-                    pow_signed_unit_interval(self, rhs as usize)
-                }
-            }
-
-            impl<T: UnitIntervalFloat> Pow<&$rhs> for SignedUnitInterval<T> {
-                type Output = Self;
-
-                #[inline]
-                fn pow(self, rhs: &$rhs) -> Self::Output {
-                    pow_signed_unit_interval(self, *rhs as usize)
-                }
-            }
-
-            impl<T: UnitIntervalFloat> Pow<$rhs> for &SignedUnitInterval<T> {
-                type Output = SignedUnitInterval<T>;
-
-                #[inline]
-                fn pow(self, rhs: $rhs) -> Self::Output {
-                    pow_signed_unit_interval(*self, rhs as usize)
-                }
-            }
-
-            impl<T: UnitIntervalFloat> Pow<&$rhs> for &SignedUnitInterval<T> {
-                type Output = SignedUnitInterval<T>;
-
-                #[inline]
-                fn pow(self, rhs: &$rhs) -> Self::Output {
-                    pow_signed_unit_interval(*self, *rhs as usize)
-                }
-            }
-        };
-    }
-
-    macro_rules! impl_as_primitive_signed_unit_interval {
-        ($float:ty => $($target:ty),+ $(,)?) => {
-            $(
-                impl AsPrimitive<$target> for SignedUnitInterval<$float> {
-                    #[inline]
-                    fn as_(self) -> $target {
-                        self.0 as $target
-                    }
-                }
-            )+
-        };
-    }
-
-    impl_num_traits_signed_unit_interval!(f32);
-    impl_num_traits_signed_unit_interval!(f64);
-    impl_pow_signed_unit_interval!(u8);
-    impl_pow_signed_unit_interval!(u16);
-    impl_pow_signed_unit_interval!(u32);
-    impl_pow_signed_unit_interval!(usize);
-
-    impl_as_primitive_signed_unit_interval!(f32 => f32, f64);
-    impl_as_primitive_signed_unit_interval!(f64 => f32, f64);
-
-    impl AsPrimitive<SignedUnitInterval<f32>> for SignedUnitInterval<f32> {
+    #[cfg_attr(docsrs, doc(cfg(feature = "num-traits")))]
+    impl<T: UnitIntervalFloat> ::num_traits::Bounded for SignedUnitInterval<T> {
         #[inline]
-        fn as_(self) -> SignedUnitInterval<f32> {
-            self
+        fn min_value() -> Self {
+            Self::NEG_ONE
         }
-    }
 
-    impl AsPrimitive<SignedUnitInterval<f64>> for SignedUnitInterval<f32> {
         #[inline]
-        fn as_(self) -> SignedUnitInterval<f64> {
-            SignedUnitInterval::from_inner(self.0 as f64)
+        fn max_value() -> Self {
+            Self::ONE
         }
     }
 
-    impl AsPrimitive<SignedUnitInterval<f32>> for SignedUnitInterval<f64> {
+    #[cfg_attr(docsrs, doc(cfg(feature = "num-traits")))]
+    impl<T> ::num_traits::ops::checked::CheckedNeg for SignedUnitInterval<T>
+    where
+        T: UnitIntervalFloat,
+        Self: core::ops::Neg<Output = Self>,
+    {
         #[inline]
-        fn as_(self) -> SignedUnitInterval<f32> {
-            SignedUnitInterval::from_inner(self.0 as f32)
+        fn checked_neg(&self) -> Option<Self> {
+            Some(-*self)
         }
-    }
-
-    impl AsPrimitive<SignedUnitInterval<f64>> for SignedUnitInterval<f64> {
-        #[inline]
-        fn as_(self) -> SignedUnitInterval<f64> {
-            self
-        }
-    }
-
-    #[inline]
-    fn pow_signed_unit_interval<T: UnitIntervalFloat>(
-        base: SignedUnitInterval<T>,
-        exp: usize,
-    ) -> SignedUnitInterval<T> {
-        let mut result = SignedUnitInterval::ONE;
-        let mut factor = base;
-        let mut exp = exp;
-
-        while exp > 0 {
-            if exp & 1 == 1 {
-                result = result * factor;
-            }
-
-            exp >>= 1;
-
-            if exp > 0 {
-                factor = factor * factor;
-            }
-        }
-
-        result
     }
 }
+
+impl_shared_traits!(
+    SignedUnitInterval,
+    ArchivedSignedUnitInterval,
+    SignedUnitIntervalError
+);
 
 impl<T: UnitIntervalFloat> SignedUnitInterval<T> {
     /// The lower bound of the signed unit interval.

@@ -76,6 +76,9 @@
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+#[macro_use]
+mod shared;
+
 #[cfg(feature = "rand_distr")]
 #[cfg_attr(docsrs, doc(cfg(feature = "rand_distr")))]
 pub mod random;
