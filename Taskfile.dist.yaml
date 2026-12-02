@@ -1,5 +1,7 @@
 version: "3"
 
+# Heavy tasks (test:prop, kani, mutants) run through scripts/limited.sh.
+# Set LIMIT_CPUS (default 2) and LIMIT_MEM (default 4G) in the environment to change the caps.
 vars:
   CARGO: cargo
   FUZZ_CARGO: cargo +nightly
@@ -77,6 +79,31 @@ tasks:
       - test:no-default-features
     cmds:
       - "{{.CARGO}} test --no-default-features"
+
+  test:prop:
+    desc: Run the property tests with more cases (PROPTEST_CASES, default 10000), CPU- and memory-limited
+    env:
+      PROPTEST_CASES: '{{.PROPTEST_CASES | default "10000"}}'
+    cmds:
+      - scripts/limited.sh {{.CARGO}} test --all-features --test proptest
+
+  kani:
+    desc: Prove the Kani harnesses in src/verification.rs, CPU- and memory-limited
+    preconditions:
+      - sh: command -v cargo-kani
+        msg: "install with: cargo install --locked kani-verifier && cargo kani setup"
+    cmds:
+      # The code divides 0 by 0 and subtracts infinities on purpose, then handles the NaN.
+      # Kani's overflow checks report those NaNs, so the harness assertions check the results.
+      - scripts/limited.sh {{.CARGO}} kani --no-overflow-checks
+
+  mutants:
+    desc: Run cargo-mutants against the tests, CPU- and memory-limited (extra args after --, e.g. -- --in-diff=diff.patch)
+    preconditions:
+      - sh: command -v cargo-mutants
+        msg: "install with: cargo install --locked cargo-mutants"
+    cmds:
+      - scripts/limited.sh {{.CARGO}} mutants {{.CLI_ARGS}}
 
   fuzz:build:
     desc: Build fuzz targets with default fuzz features

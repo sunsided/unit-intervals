@@ -84,6 +84,8 @@ mod shared;
 pub mod random;
 mod signed_unit_interval;
 mod unit_interval;
+#[cfg(kani)]
+mod verification;
 
 use core::ops::{Add, Div, Mul, Sub};
 pub use signed_unit_interval::SignedUnitInterval;

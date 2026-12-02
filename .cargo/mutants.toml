@@ -1,0 +1,12 @@
+# cargo-mutants configuration. Run it with `task mutants`, which applies the CPU and memory limits.
+
+# Build and test with every feature, so mutants in optional code (serde, rkyv, num-traits, ...)
+# meet the tests that cover them instead of being reported as missed.
+additional_cargo_args = ["--all-features"]
+
+# The Kani harnesses compile only under cfg(kani). Mutating them is useless.
+exclude_globs = ["src/verification.rs"]
+
+# A mutant that turns a loop into an endless one (for example in `pow`) times out
+# instead of blocking the run.
+timeout_multiplier = 3.0

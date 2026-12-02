@@ -98,4 +98,11 @@ task lint:check
 task test:all-features
 task fuzz:build
 task fuzz:smoke
+task test:prop   # property tests with 10000 cases
+task kani        # Kani proofs of the interval invariants
+task mutants     # cargo-mutants against the test suite
 ```
+
+`test:prop`, `kani` and `mutants` run under `scripts/limited.sh`, which caps CPU and
+memory for the whole process tree. Set `LIMIT_CPUS` (default 2) and `LIMIT_MEM`
+(default `4G`) to change the caps.
