@@ -48,7 +48,7 @@ jobs:
       matrix:
         include:
           - name: default
-            task: test
+            task: test:default
           - name: all features
             task: test:all-features
           - name: no default features
@@ -68,6 +68,32 @@ jobs:
 
       - name: Run tests
         run: task -t Taskfile.dist.yaml ${{ matrix.task }}
+
+  fuzz:
+    name: Fuzz smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+
+      - name: Install cargo-fuzz
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+
+      - name: Install Task
+        uses: arduino/setup-task@v2
+
+      - name: Run fuzz smoke test
+        run: task -t Taskfile.dist.yaml fuzz:smoke
 
   dependencies:
     name: Dependency Submission

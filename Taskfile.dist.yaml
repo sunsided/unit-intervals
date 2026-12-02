@@ -98,7 +98,7 @@ tasks:
     env:
       LSAN_OPTIONS: detect_leaks=0
     cmds:
-      - "{{.FUZZ_CARGO}} fuzz run invariants -- -runs=256"
+      - "{{.FUZZ_CARGO}} fuzz run invariants --features assertions,unsafe,bytemuck,num-traits,rand_distr,rkyv,serde -- -runs=256"
 
   verify:
     desc: Run formatting checks, static checks, clippy, and the test matrix
@@ -107,7 +107,7 @@ tasks:
       - check:all-features
       - check:no-features
       - lint:check
-      - test
+      - test:default-features
       - test:all-features
       - test:no-features
 
