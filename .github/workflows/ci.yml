@@ -84,10 +84,10 @@ jobs:
         with:
           workspaces: fuzz
 
+      # Build from source: the prebuilt musl binary makes cargo-fuzz default to the
+      # musl target, which AddressSanitizer does not support.
       - name: Install cargo-fuzz
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-fuzz
+        run: cargo install --locked cargo-fuzz
 
       - name: Install Task
         uses: arduino/setup-task@v3
