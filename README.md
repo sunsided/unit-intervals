@@ -1,7 +1,9 @@
 # unit-intervals
 
 [![CI](https://github.com/sunsided/unit-intervals/actions/workflows/ci.yml/badge.svg)](https://github.com/sunsided/unit-intervals/actions/workflows/ci.yml)
-[![license: EUPL-1.2](https://img.shields.io/badge/license-EUPL--1.2-blue.svg)](https://github.com/sunsided/unit-interval/blob/main/Cargo.toml)
+[![crates.io](https://img.shields.io/crates/v/unit-intervals.svg)](https://crates.io/crates/unit-intervals)
+[![docs.rs](https://docs.rs/unit-intervals/badge.svg)](https://docs.rs/unit-intervals)
+[![license: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 [![unsafe optional](https://img.shields.io/badge/unsafe-optional-success.svg)](https://github.com/rust-secure-code/safety-dance/)
 [![no_std compatible](https://img.shields.io/badge/no__std-compatible-informational.svg)](https://docs.rust-embedded.org/book/intro/no-std.html)
 
@@ -106,3 +108,16 @@ task mutants     # cargo-mutants against the test suite
 `test:prop`, `kani` and `mutants` run under `scripts/limited.sh`, which caps CPU and
 memory for the whole process tree. Set `LIMIT_CPUS` (default 2) and `LIMIT_MEM`
 (default `4G`) to change the caps.
+
+## License
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option. Version 0.1.0 was published under EUPL-1.2.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for
+inclusion in this crate, as defined in the Apache-2.0 license, shall be dual licensed
+as above, without any additional terms or conditions.

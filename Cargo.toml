@@ -1,10 +1,18 @@
 [package]
 name = "unit-intervals"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 authors = ["Markus Mayer <widemeadows@gmail.com>"]
 description = "Constrained f32/f64 wrapper types for normalized [0, 1] and [-1, 1] values."
-license = "EUPL-1.2"
+license = "MIT OR Apache-2.0"
+include = [
+    "src/**/*.rs",
+    "tests/**/*.rs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+]
 repository = "https://github.com/sunsided/unit-intervals"
 keywords = ["unit-interval", "normalized", "probability", "float", "no-std"]
 categories = ["data-structures", "mathematics", "no-std"]
