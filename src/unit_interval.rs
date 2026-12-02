@@ -1233,54 +1233,6 @@ macro_rules! impl_unit_interval_float {
             pub fn abs(self) -> Self {
                 Self::from_inner(self.0.abs())
             }
-
-            /// Returns a number representing the sign of this value.
-            #[inline(always)]
-            pub fn signum(self) -> $float {
-                self.0.signum()
-            }
-
-            /// Returns this value with the sign of `sign`.
-            #[inline(always)]
-            pub fn copysign(self, sign: $float) -> $float {
-                self.0.copysign(sign)
-            }
-
-            /// Returns `true` if this value is positive zero.
-            #[inline(always)]
-            pub fn is_sign_positive(self) -> bool {
-                self.0.is_sign_positive()
-            }
-
-            /// Returns `true` if this value is negative zero.
-            #[inline(always)]
-            pub fn is_sign_negative(self) -> bool {
-                self.0.is_sign_negative()
-            }
-
-            /// Returns `true`; unit interval values are always finite.
-            #[inline(always)]
-            pub fn is_finite(self) -> bool {
-                self.0.is_finite()
-            }
-
-            /// Returns `false`; unit interval values cannot be infinite.
-            #[inline(always)]
-            pub fn is_infinite(self) -> bool {
-                self.0.is_infinite()
-            }
-
-            /// Returns `false`; unit interval values cannot be `NaN`.
-            #[inline(always)]
-            pub fn is_nan(self) -> bool {
-                self.0.is_nan()
-            }
-
-            /// Takes the reciprocal, `1 / self`.
-            #[inline(always)]
-            pub fn recip(self) -> $float {
-                self.0.recip()
-            }
         }
 
         #[cfg(any(test, feature = "std"))]
@@ -1315,18 +1267,6 @@ macro_rules! impl_unit_interval_float {
                 Self::from_inner(self.0.fract())
             }
 
-            /// Raises this value to an integer power.
-            #[inline(always)]
-            pub fn powi(self, n: i32) -> $float {
-                self.0.powi(n)
-            }
-
-            /// Raises this value to a floating-point power.
-            #[inline(always)]
-            pub fn powf(self, n: $float) -> $float {
-                self.0.powf(n)
-            }
-
             /// Returns the square root.
             #[inline(always)]
             pub fn sqrt(self) -> Self {
@@ -1339,118 +1279,10 @@ macro_rules! impl_unit_interval_float {
                 Self::from_inner(self.0.cbrt())
             }
 
-            /// Computes `self * a + b` with one rounding error.
-            #[inline(always)]
-            pub fn mul_add(self, a: $float, b: $float) -> $float {
-                self.0.mul_add(a, b)
-            }
-
-            /// Returns the Euclidean division of this value by `rhs`.
-            #[inline(always)]
-            pub fn div_euclid(self, rhs: $float) -> $float {
-                self.0.div_euclid(rhs)
-            }
-
-            /// Returns the least non-negative remainder of this value divided by `rhs`.
-            #[inline(always)]
-            pub fn rem_euclid(self, rhs: $float) -> $float {
-                self.0.rem_euclid(rhs)
-            }
-
-            /// Returns `e^(self)`.
-            #[inline(always)]
-            pub fn exp(self) -> $float {
-                self.0.exp()
-            }
-
-            /// Returns `2^(self)`.
-            #[inline(always)]
-            pub fn exp2(self) -> $float {
-                self.0.exp2()
-            }
-
-            /// Returns the natural logarithm.
-            #[inline(always)]
-            pub fn ln(self) -> $float {
-                self.0.ln()
-            }
-
-            /// Returns the logarithm with respect to an arbitrary base.
-            #[inline(always)]
-            pub fn log(self, base: $float) -> $float {
-                self.0.log(base)
-            }
-
-            /// Returns the base 2 logarithm.
-            #[inline(always)]
-            pub fn log2(self) -> $float {
-                self.0.log2()
-            }
-
-            /// Returns the base 10 logarithm.
-            #[inline(always)]
-            pub fn log10(self) -> $float {
-                self.0.log10()
-            }
-
-            /// Returns the sine, in radians.
-            #[inline(always)]
-            pub fn sin(self) -> $float {
-                self.0.sin()
-            }
-
-            /// Returns the cosine, in radians.
-            #[inline(always)]
-            pub fn cos(self) -> $float {
-                self.0.cos()
-            }
-
-            /// Returns the tangent, in radians.
-            #[inline(always)]
-            pub fn tan(self) -> $float {
-                self.0.tan()
-            }
-
-            /// Returns both sine and cosine, in radians.
-            #[inline(always)]
-            pub fn sin_cos(self) -> ($float, $float) {
-                self.0.sin_cos()
-            }
-
-            /// Returns the arcsine, in radians.
-            #[inline(always)]
-            pub fn asin(self) -> $float {
-                self.0.asin()
-            }
-
-            /// Returns the arccosine, in radians.
-            #[inline(always)]
-            pub fn acos(self) -> $float {
-                self.0.acos()
-            }
-
             /// Returns the arctangent, in radians.
             #[inline(always)]
             pub fn atan(self) -> Self {
                 Self::from_inner(self.0.atan())
-            }
-
-            /// Returns the four-quadrant arctangent of `self` and `other`, in radians.
-            #[inline(always)]
-            pub fn atan2(self, other: $float) -> $float {
-                self.0.atan2(other)
-            }
-
-            /// Returns the hyperbolic sine.
-            #[inline(always)]
-            pub fn sinh(self) -> $float {
-                self.0.sinh()
-            }
-
-            /// Returns the hyperbolic cosine.
-            #[inline(always)]
-            pub fn cosh(self) -> $float {
-                self.0.cosh()
             }
 
             /// Returns the hyperbolic tangent.
@@ -1463,24 +1295,6 @@ macro_rules! impl_unit_interval_float {
             #[inline(always)]
             pub fn asinh(self) -> Self {
                 Self::from_inner(self.0.asinh())
-            }
-
-            /// Returns the inverse hyperbolic cosine.
-            #[inline(always)]
-            pub fn acosh(self) -> $float {
-                self.0.acosh()
-            }
-
-            /// Returns the inverse hyperbolic tangent.
-            #[inline(always)]
-            pub fn atanh(self) -> $float {
-                self.0.atanh()
-            }
-
-            /// Calculates the length of the hypotenuse of a right-angle triangle.
-            #[inline(always)]
-            pub fn hypot(self, other: $float) -> $float {
-                self.0.hypot(other)
             }
         }
     };
