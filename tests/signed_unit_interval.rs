@@ -114,3 +114,64 @@ fn negative_zero_becomes_positive_zero_in_unit_interval() {
 
     assert!(unit.get().is_sign_positive());
 }
+
+#[test]
+fn predicates_reject_other_values() {
+    let half = SignedUnitInterval::<f32>::HALF;
+
+    assert!(!half.is_zero());
+    assert!(!half.is_one());
+    assert!(!half.is_neg_one());
+    assert!(SignedUnitInterval::<f32>::ZERO.is_zero());
+    assert!(SignedUnitInterval::<f32>::ONE.is_one());
+    assert!(SignedUnitInterval::<f32>::NEG_ONE.is_neg_one());
+}
+
+#[test]
+fn unconstrained_helpers_return_exact_values() {
+    let negative = SignedUnitInterval::<f32>::new(-0.5).unwrap();
+    let positive = SignedUnitInterval::<f32>::new(0.25).unwrap();
+
+    assert_eq!(negative.complement(), 1.5);
+    assert_eq!(negative.distance_to(positive), 0.75);
+    assert_eq!(positive.distance_to(negative), 0.75);
+}
+
+#[test]
+fn saturating_operations_return_exact_in_range_values() {
+    let half = SignedUnitInterval::<f32>::HALF;
+    let quarter = SignedUnitInterval::<f32>::new(-0.25).unwrap();
+
+    assert_eq!(half.saturating_sub(quarter).get(), 0.75);
+    assert_eq!(half.saturating_scale(0.5).get(), 0.25);
+    assert_eq!(quarter.saturating_scale(-2.0).get(), 0.5);
+}
+
+#[test]
+fn float_width_conversions_keep_the_value() {
+    let narrow = SignedUnitInterval::<f32>::new(-0.25).unwrap();
+    let wide = SignedUnitInterval::<f64>::new(-0.75).unwrap();
+
+    assert_eq!(f64::from(narrow), -0.25);
+    assert_eq!(SignedUnitInterval::<f64>::from(narrow).get(), -0.25);
+    assert_eq!(SignedUnitInterval::<f32>::from(wide).get(), -0.75);
+}
+
+#[test]
+fn error_displays_a_message() {
+    let err = SignedUnitInterval::<f32>::try_from(2.0).unwrap_err();
+
+    assert_eq!(err.to_string(), "value is outside the signed unit interval");
+}
+
+#[test]
+fn lerp_falls_back_when_the_span_overflows() {
+    assert_eq!(
+        SignedUnitInterval::<f32>::ONE.lerp(-f32::MAX, f32::MAX),
+        f32::MAX
+    );
+    assert_eq!(
+        SignedUnitInterval::<f32>::HALF.lerp(-f32::MAX, f32::MAX),
+        0.0
+    );
+}

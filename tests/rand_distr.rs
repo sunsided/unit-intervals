@@ -100,3 +100,29 @@ fn saturating_adapters_defer_to_inner_distribution_and_clamp_invalid_samples() {
     assert_eq!(low_signed.sample(&mut rng), SignedUnitInterval::NEG_ONE);
     assert_eq!(high_signed.sample(&mut rng), SignedUnitInterval::ONE);
 }
+
+#[test]
+fn standard_uniform_keeps_the_raw_sample() {
+    let mut raw_rng = StdRng::seed_from_u64(7);
+    let mut rng = StdRng::seed_from_u64(7);
+
+    for _ in 0..256 {
+        let raw: f64 = StandardUniform.sample(&mut raw_rng);
+        let value: UnitInterval<f64> = StandardUniform.sample(&mut rng);
+
+        assert_eq!(value.get(), raw);
+    }
+}
+
+#[test]
+fn standard_uniform_maps_signed_samples_to_two_raw_minus_one() {
+    let mut raw_rng = StdRng::seed_from_u64(7);
+    let mut rng = StdRng::seed_from_u64(7);
+
+    for _ in 0..256 {
+        let raw: f64 = StandardUniform.sample(&mut raw_rng);
+        let value: SignedUnitInterval<f64> = StandardUniform.sample(&mut rng);
+
+        assert_eq!(value.get(), raw * 2.0 - 1.0);
+    }
+}

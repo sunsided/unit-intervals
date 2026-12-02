@@ -182,3 +182,25 @@ fn lerp_between_equal_end_points_returns_that_value() {
 
     assert_eq!(t.lerp(f32::MAX, f32::MAX), f32::MAX);
 }
+
+#[test]
+fn saturating_operations_return_exact_in_range_values() {
+    let low = UnitInterval::<f32>::new(0.25).unwrap();
+    let high = UnitInterval::<f32>::new(0.75).unwrap();
+
+    assert_eq!(high.saturating_sub(low).get(), 0.5);
+    assert_eq!(UnitInterval::<f32>::HALF.saturating_scale(0.5).get(), 0.25);
+}
+
+#[test]
+fn f32_value_widens_to_f64() {
+    let value = UnitInterval::<f32>::new(0.25).unwrap();
+
+    assert_eq!(f64::from(value), 0.25);
+}
+
+#[test]
+fn lerp_falls_back_when_the_span_overflows() {
+    assert_eq!(UnitInterval::<f32>::HALF.lerp(-f32::MAX, f32::MAX), 0.0);
+    assert_eq!(UnitInterval::<f32>::HALF.lerp(f32::MAX, -f32::MAX), 0.0);
+}
